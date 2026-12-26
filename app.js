@@ -1,11 +1,12 @@
-import { dibujar, aJPEG, cargarFuente } from './tarjeta.js?v=20261226b';
-import { leerDisenos, guardarDiseno, borrarDiseno, leer, guardar } from './almacen.js?v=20261226b';
+import { dibujar, aJPEG, cargarFuente } from './tarjeta.js?v=20261226c';
+import { leerDisenos, guardarDiseno, borrarDiseno, leer, guardar } from './almacen.js?v=20261226c';
+import { crearZip } from './zip.js?v=20261226c';
 
 const $ = id => document.getElementById(id);
 const PAUSA = 900;       // ms entre descargas, para que el navegador no las bloquee
 const LADO_MAX = 2000;   // px; mantiene livianos los diseños subidos
 const EJEMPLO = 'Nombre Apellido';
-const ESTADOS = { pendiente: 'En espera', generando: 'Generando…', lista: 'Descargada', error: 'Falló' };
+const ESTADOS = { pendiente: 'En espera', generando: 'Generando…', preparada: 'Preparada', lista: 'Descargada', error: 'Falló' };
 const ICONOS = {
   bajar: 'M12 4v11m-5-5 5 5 5-5M5 20h14',
   quitar: 'M6 6l12 12M18 6 6 18',
@@ -15,9 +16,9 @@ const ICONOS = {
 let disenos = [];        // { id, imagen, url, blob?, nombre: {x,y,ancho,alto,tamano,color,alineacion,tapar} }
 let activo = null;
 let editando = false;
-let enMarcha = false, detener = false;
+let enMarcha = false, detener = false, empaquetando = false;
 let mostrado = '';       // nombre visible en la vista previa cuando el campo está vacío
-let cola = leer('cola', []).map(t => t.estado === 'generando' ? { ...t, estado: 'pendiente' } : t);
+let cola = leer('cola', []).map(t => ['generando', 'preparada'].includes(t.estado) ? { ...t, estado: 'pendiente' } : t);
 
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 const limpiarTexto = t => t.normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -65,15 +66,15 @@ function pintarCola() {
     const nombre = boton('nombre', t.nombre, () => { mostrado = t.nombre; previsualizar(t.nombre); });
     nombre.title = `Ver ${t.nombre}`;
     const estado = document.createElement('span');
-    estado.className = 'estado'; estado.textContent = ESTADOS[t.estado];
+    estado.className = 'estado'; estado.textContent = t.estado === 'lista' && t.zip ? 'En el ZIP' : ESTADOS[t.estado];
     li.append(nombre, estado);
     if (t.estado === 'lista' || t.estado === 'error')
       li.append(botonIcono('bajar', `Descargar de nuevo: ${t.nombre}`, () => repetir(t)));
-    if (t.estado !== 'generando')
+    if (!['generando', 'preparada'].includes(t.estado))
       li.append(botonIcono('quitar', `Quitar ${t.nombre}`, () => { cola = cola.filter(x => x !== t); pintarCola(); }));
     return li;
   }));
-  const listas = cola.filter(t => t.estado === 'lista').length;
+  const listas = cola.filter(t => t.estado === 'lista' || t.estado === 'preparada').length;
   $('vacia').hidden = cola.length > 0;
   $('limpiar').hidden = !listas || enMarcha;
   $('resumen').textContent = cola.length ? `${listas} de ${cola.length}` : '';
@@ -84,20 +85,26 @@ function pintarCola() {
 
 function pintarBoton() {
   const n = nombresEscritos().length, faltan = pendientes().length;
-  $('generar').disabled = !activo || editando || !n;
+  $('generar').disabled = !activo || editando || empaquetando || !n;
   $('generar').textContent = n === 0 ? 'Descargar tarjetas' : n === 1 ? 'Descargar 1 tarjeta' : `Descargar ${n} tarjetas`;
+  const m = n + faltan || cola.length;
+  $('empaquetar').disabled = !activo || editando || enMarcha || !m;
+  $('empaquetar').textContent = empaquetando ? 'Empaquetando…' : m ? `Empaquetar ${m} en un ZIP` : 'Empaquetar en ZIP';
   $('marcha').hidden = !enMarcha && !faltan;
   $('marcha').disabled = !activo || editando || detener;
   $('marcha').textContent = !enMarcha ? `Continuar (${faltan})` : detener ? 'Deteniendo…' : 'Detener';
 }
 
-// Pasa todas las filas a la cola y arranca; si ya está corriendo, se suman al final.
-function enviar() {
-  const nuevos = nombresEscritos();
-  if (!nuevos.length || !activo || editando) return;
-  cola.push(...nuevos.map(nombre => ({ nombre, estado: 'pendiente' })));
+function filasACola() {
+  cola.push(...nombresEscritos().map(nombre => ({ nombre, estado: 'pendiente' })));
   $('entrada').value = '';
   alEscribir();
+}
+
+// Pasa todas las filas a la cola y arranca; si ya está corriendo, se suman al final.
+function enviar() {
+  if (!nombresEscritos().length || !activo || editando || empaquetando) return;
+  filasACola();
   iniciar();
 }
 
@@ -105,13 +112,17 @@ function enviar() {
 const archivoDe = nombre => (nombre.replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ')
   .replace(/^[. ]+|[. ]+$/g, '').slice(0, 100).trim() || 'Tarjeta') + '.jpg';
 
-async function crearYDescargar(nombre) {
+async function crearTarjeta(nombre) {
   await cargarFuente(nombre);
   const canvas = document.createElement('canvas');
   dibujar(canvas, activo, nombre);
-  const url = URL.createObjectURL(await aJPEG(canvas));
+  return aJPEG(canvas);
+}
+
+function descargar(blob, archivo) {
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = archivoDe(nombre);
+  a.href = url; a.download = archivo;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
@@ -121,7 +132,7 @@ async function procesar(t) {
   pintarCola();
   mostrado = t.nombre;
   if (!$('entrada').value) previsualizar(t.nombre);
-  try { await crearYDescargar(t.nombre); t.estado = 'lista'; }
+  try { descargar(await crearTarjeta(t.nombre), archivoDe(t.nombre)); t.estado = 'lista'; t.zip = false; }
   catch (e) { console.error(e); t.estado = 'error'; }
 }
 
@@ -138,13 +149,55 @@ async function iniciar() {
   }
   enMarcha = detener = false;
   pintarCola();
-  const fallos = cola.filter(t => t.estado === 'error').length;
+  avisarFallos(cola);
+}
+
+function avisarFallos(tareas) {
+  const fallos = tareas.filter(t => t.estado === 'error').length;
   if (fallos) avisar(`${fallos === 1 ? 'Una tarjeta falló' : fallos + ' tarjetas fallaron'}. Usa el botón de descarga de su fila para repetir.`);
+}
+
+// Junta en un ZIP las filas escritas y lo pendiente; si no hay nada nuevo, toda la cola.
+async function empaquetar() {
+  if (enMarcha || editando || !activo) return;
+  filasACola();
+  const tareas = pendientes().length ? pendientes() : [...cola];
+  if (!tareas.length) return;
+  const antes = new Map(tareas.map(t => [t, t.estado]));
+  enMarcha = empaquetando = true; detener = false;
+  for (const t of tareas) t.estado = 'pendiente';
+  const archivos = [];
+  for (const t of tareas) {
+    if (detener) break;
+    if (!cola.includes(t)) continue; // la quitaron mientras esperaba
+    t.estado = 'generando';
+    pintarCola();
+    try {
+      archivos.push({ nombre: archivoDe(t.nombre), blob: await crearTarjeta(t.nombre) });
+      t.estado = 'preparada';
+    } catch (e) { console.error(e); t.estado = 'error'; }
+  }
+  try {
+    if (!detener && archivos.length) {
+      const zip = await crearZip(archivos);
+      if (!detener) {
+        const d = new Date(), dos = n => String(n).padStart(2, '0');
+        descargar(zip, `Tarjetas Manguitope ${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}.zip`);
+        for (const t of tareas) if (t.estado === 'preparada') { t.estado = 'lista'; t.zip = true; }
+      }
+    }
+  } catch (e) { console.error(e); avisar('No se pudo crear el ZIP. Prueba con menos tarjetas a la vez.'); }
+  // Si se detuvo o falló, cada tarjeta vuelve a como estaba.
+  for (const t of tareas) if (['preparada', 'pendiente'].includes(t.estado)) t.estado = antes.get(t);
+  enMarcha = empaquetando = detener = false;
+  pintarCola();
+  avisarFallos(tareas);
 }
 
 // Si la cola está corriendo, la tarjeta vuelve a la fila; si no, se descarga ya.
 async function repetir(t) {
   if (editando) return avisar('Guarda primero el diseño.');
+  if (empaquetando) return avisar('Espera a que termine el ZIP.');
   if (enMarcha) { t.estado = 'pendiente'; return pintarCola(); }
   await procesar(t);
   pintarCola();
@@ -176,6 +229,7 @@ $('entrada').addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); }
 });
 $('formulario').addEventListener('submit', e => { e.preventDefault(); enviar(); });
+$('empaquetar').onclick = empaquetar;
 $('marcha').onclick = () => {
   if (enMarcha) { detener = true; pintarBoton(); } else iniciar();
 };

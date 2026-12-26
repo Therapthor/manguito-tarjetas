@@ -45,7 +45,12 @@ button { border: 0; border-radius: 10px; font-weight: 600; min-height: 48px; pad
 .primario { background: var(--marron); color: #fff; }
 .primario:hover { background: #54301a; }
 .primario:disabled { background: #ece8e4; color: #75655b; cursor: default; }
-#generar { width: 100%; margin-top: 20px; }
+.secundario { background: var(--plano); }
+.secundario:hover { background: #ece8e4; }
+.secundario:disabled { color: #75655b; background: var(--plano); cursor: default; }
+#generar, #empaquetar { width: 100%; }
+#generar { margin-top: 20px; }
+#empaquetar { margin-top: 10px; }
 .enlace { min-height: 32px; padding: 0 4px; background: none; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #b9aca3; }
 .enlace:hover { text-decoration-color: currentColor; }
 .peligro { color: var(--rojo); }
@@ -62,7 +67,7 @@ textarea:focus-visible { outline: none; }
 #lista .nombre { flex: 1; min-width: 0; min-height: 44px; padding: 0 4px; background: none; font-weight: 500; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #lista .estado { font-size: 13px; color: var(--suave); white-space: nowrap; }
 #lista .generando .estado { color: var(--tinta); font-weight: 600; }
-#lista .lista .estado { color: var(--hoja); }
+#lista .lista .estado, #lista .preparada .estado { color: var(--hoja); }
 #lista .error .estado { color: var(--rojo); }
 .icono { display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; background: none; color: var(--suave); }
 .icono:hover { background: var(--plano); color: var(--tinta); }
