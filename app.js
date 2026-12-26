@@ -49,7 +49,7 @@ function avisar(texto) {
 
 /* ---------- Vista previa ---------- */
 let turno = 0;
-async function previsualizar(texto = nombresEscritos()[0] || mostrado || EJEMPLO) {
+async function previsualizar(texto = filaActual() || nombresEscritos()[0] || mostrado || EJEMPLO) {
   if (!activo) return;
   const mio = ++turno;
   await cargarFuente(texto);
@@ -83,21 +83,22 @@ function pintarCola() {
 }
 
 function pintarBoton() {
-  const n = pendientes().length + nombresEscritos().length;
-  const b = $('generar');
-  b.disabled = !activo || editando || (enMarcha ? detener : n === 0);
-  b.textContent = enMarcha ? (detener ? 'Deteniendo…' : 'Detener')
-    : n > 1 ? `Generar y descargar ${n} tarjetas` : 'Generar y descargar';
+  const n = nombresEscritos().length, faltan = pendientes().length;
+  $('generar').disabled = !activo || editando || !n;
+  $('generar').textContent = n === 0 ? 'Descargar tarjetas' : n === 1 ? 'Descargar 1 tarjeta' : `Descargar ${n} tarjetas`;
+  $('marcha').hidden = !enMarcha && !faltan;
+  $('marcha').disabled = !activo || editando || detener;
+  $('marcha').textContent = !enMarcha ? `Continuar (${faltan})` : detener ? 'Deteniendo…' : 'Detener';
 }
 
-function agregar() {
+// Pasa todas las filas a la cola y arranca; si ya está corriendo, se suman al final.
+function enviar() {
   const nuevos = nombresEscritos();
-  if (!nuevos.length) return;
+  if (!nuevos.length || !activo || editando) return;
   cola.push(...nuevos.map(nombre => ({ nombre, estado: 'pendiente' })));
-  mostrado = nuevos[0];
   $('entrada').value = '';
-  ajustarAltura();
-  pintarCola();
+  alEscribir();
+  iniciar();
 }
 
 const archivoDe = nombre => 'tarjeta-' + (nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -124,9 +125,10 @@ async function procesar(t) {
 }
 
 async function iniciar() {
-  if (enMarcha) { detener = true; pintarBoton(); return; }
-  agregar();
-  enMarcha = true; detener = false;
+  detener = false;
+  pintarCola();
+  if (enMarcha) return;
+  enMarcha = true;
   let siguiente;
   while (!detener && (siguiente = pendientes()[0])) {
     await procesar(siguiente);
@@ -147,19 +149,35 @@ async function repetir(t) {
   pintarCola();
 }
 
-function ajustarAltura() {
+function filaActual() {
   const e = $('entrada');
-  e.style.height = '48px';
-  if (e.value) e.style.height = Math.min(e.scrollHeight + 2, 220) + 'px';
-  e.style.overflowY = e.scrollHeight > 220 ? 'auto' : 'hidden';
+  return limpiarTexto(e.value.split('\n')[e.value.slice(0, e.selectionStart).split('\n').length - 1]);
 }
 
-$('entrada').addEventListener('input', () => { ajustarAltura(); previsualizar(); pintarBoton(); });
+let filas = 1;
+function alEscribir() {
+  const e = $('entrada');
+  const n = e.value.split('\n').length;
+  if (n !== filas) {
+    filas = n;
+    $('numeros').textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n');
+  }
+  $('numeros').scrollTop = e.scrollTop;
+  guardar('borrador', e.value);
+  previsualizar(); pintarBoton();
+}
+
+$('entrada').value = leer('borrador', '');
+$('entrada').addEventListener('input', alEscribir);
+$('entrada').addEventListener('scroll', () => { $('numeros').scrollTop = $('entrada').scrollTop; });
+for (const ev of ['keyup', 'click']) $('entrada').addEventListener(ev, () => previsualizar());
 $('entrada').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); agregar(); }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); }
 });
-$('formulario').addEventListener('submit', e => { e.preventDefault(); agregar(); $('entrada').focus(); });
-$('generar').onclick = iniciar;
+$('formulario').addEventListener('submit', e => { e.preventDefault(); enviar(); });
+$('marcha').onclick = () => {
+  if (enMarcha) { detener = true; pintarBoton(); } else iniciar();
+};
 $('limpiar').onclick = () => { cola = cola.filter(t => t.estado !== 'lista'); pintarCola(); };
 
 /* ---------- Diseños ---------- */
@@ -313,6 +331,7 @@ async function pedir(ruta) {
   return r;
 }
 async function arrancar() {
+  alEscribir();
   pintarCola();
   const config = await (await pedir('diseno/config.json')).json();
   const blob = await (await pedir('diseno/' + config.imagen)).blob();

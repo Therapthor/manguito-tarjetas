@@ -35,16 +35,13 @@ main { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr)
 
 label { font-weight: 600; font-size: 15px; }
 .nota { margin: 8px 0 0; color: var(--suave); font-size: 14px; }
-.fila { display: flex; gap: 8px; margin-top: 8px; align-items: flex-start; }
-textarea {
-  flex: 1; min-width: 0; height: 48px; padding: 11px 14px; resize: none; overflow: hidden;
-  border: 1px solid #a3968d; border-radius: 10px; background: #fff; color: inherit; font: inherit;
-}
+.hoja { display: flex; height: 190px; margin-top: 8px; border: 1px solid #a3968d; border-radius: 10px; overflow: hidden; background: #fff; }
+.hoja:focus-within { border-color: var(--marron); outline: 3px solid var(--mango); }
+.numeros { flex: none; min-width: 44px; padding: 11px 10px; overflow: hidden; background: var(--plano); color: var(--suave); text-align: right; white-space: pre; line-height: 28px; font-size: 14px; font-variant-numeric: tabular-nums; }
+textarea { flex: 1; min-width: 0; padding: 11px 14px; resize: none; border: 0; background: none; color: inherit; font: inherit; line-height: 28px; white-space: pre; overflow: auto; }
 textarea::placeholder { color: #8c7d73; }
 button, select { font: inherit; color: inherit; cursor: pointer; }
 button { border: 0; border-radius: 10px; font-weight: 600; min-height: 48px; padding: 0 18px; transition: background-color .15s; }
-.secundario { background: var(--plano); }
-.secundario:hover { background: #ece8e4; }
 .primario { background: var(--marron); color: #fff; }
 .primario:hover { background: #54301a; }
 .primario:disabled { background: #ece8e4; color: #75655b; cursor: default; }
@@ -53,7 +50,7 @@ button { border: 0; border-radius: 10px; font-weight: 600; min-height: 48px; pad
 .enlace:hover { text-decoration-color: currentColor; }
 .peligro { color: var(--rojo); }
 :focus-visible { outline: 3px solid var(--mango); outline-offset: 2px; }
-textarea:focus-visible { outline-offset: 0; border-color: var(--marron); }
+textarea:focus-visible { outline: none; }
 
 .cola { margin-top: 36px; }
 .cola-cabecera { display: flex; align-items: center; gap: 10px; min-height: 32px; }

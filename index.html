@@ -16,25 +16,25 @@
 <main>
   <section class="panel" aria-label="Nombres">
     <form id="formulario">
-      <label for="entrada">Nombre del cliente</label>
-      <div class="fila">
-        <textarea id="entrada" rows="1" placeholder="Pedro Sánchez" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-describedby="ayuda"></textarea>
-        <button type="submit" class="secundario">Agregar</button>
+      <label for="entrada">Nombres, uno por fila</label>
+      <div class="hoja">
+        <div id="numeros" class="numeros" aria-hidden="true">1</div>
+        <textarea id="entrada" rows="6" wrap="off" placeholder="Pedro Sánchez" autocomplete="off" spellcheck="false" aria-describedby="ayuda"></textarea>
       </div>
-      <p id="ayuda" class="nota">Pega una lista, un nombre por línea, para agregar varios a la vez.</p>
+      <p id="ayuda" class="nota">Enter crea otra fila. También puedes pegar una lista de Excel o WhatsApp.</p>
+      <button id="generar" class="primario" type="submit" disabled>Descargar tarjetas</button>
     </form>
-
-    <button id="generar" class="primario" type="button" disabled>Generar y descargar</button>
 
     <div class="cola">
       <div class="cola-cabecera">
         <h2>Cola</h2>
         <span id="resumen" class="nota" role="status"></span>
+        <button id="marcha" class="enlace" type="button" hidden>Detener</button>
         <button id="limpiar" class="enlace" type="button" hidden>Quitar descargadas</button>
       </div>
       <div id="barra" class="barra" hidden><span></span></div>
       <ol id="lista"></ol>
-      <p id="vacia" class="vacia">Los nombres que agregues aparecerán aquí y se descargarán uno tras otro.</p>
+      <p id="vacia" class="vacia">Aquí verás el avance de cada tarjeta. Se descargan solas, una tras otra.</p>
     </div>
   </section>
 

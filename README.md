@@ -4,8 +4,8 @@ Panel para generar tarjetas de miembro honorario con el nombre de cada cliente. 
 
 ## Uso
 
-1. Escribe un nombre y pulsa Enter, o pega una lista con un nombre por línea.
-2. Pulsa **Generar y descargar**. Las tarjetas se crean y descargan una tras otra en JPEG.
+1. Escribe un nombre por fila, o pega una lista.
+2. Pulsa **Descargar tarjetas** (o Ctrl + Enter). Se crean y descargan solas, una tras otra, en JPEG. Puedes enviar más filas mientras la cola corre.
 3. La primera vez, el navegador puede pedir permiso para descargar varios archivos: acéptalo.
 
 ## Cambiar el diseño
