@@ -101,8 +101,9 @@ function enviar() {
   iniciar();
 }
 
-const archivoDe = nombre => 'tarjeta-' + (nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  .replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'cliente') + '.jpg';
+// El archivo se llama igual que el cliente; solo se quitan los signos que Windows o el móvil no admiten.
+const archivoDe = nombre => (nombre.replace(/[\\/:*?"<>|\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ')
+  .replace(/^[. ]+|[. ]+$/g, '').slice(0, 100).trim() || 'Tarjeta') + '.jpg';
 
 async function crearYDescargar(nombre) {
   await cargarFuente(nombre);
