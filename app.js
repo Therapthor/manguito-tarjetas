@@ -1,5 +1,5 @@
-import { dibujar, aJPEG, cargarFuente } from './tarjeta.js';
-import { leerDisenos, guardarDiseno, borrarDiseno, leer, guardar } from './almacen.js';
+import { dibujar, aJPEG, cargarFuente } from './tarjeta.js?v=20261226b';
+import { leerDisenos, guardarDiseno, borrarDiseno, leer, guardar } from './almacen.js?v=20261226b';
 
 const $ = id => document.getElementById(id);
 const PAUSA = 900;       // ms entre descargas, para que el navegador no las bloquee

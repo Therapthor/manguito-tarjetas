@@ -27,3 +27,7 @@ Panel para generar tarjetas de miembro honorario con el nombre de cada cliente. 
 En GitHub: **Settings → Pages → Deploy from a branch → main → / (root)**.
 
 Fuente: Libre Franklin (SIL Open Font License).
+
+## Al modificar el código
+
+Cambia el valor `?v=` en `index.html` y en las primeras líneas de `app.js`. Así el navegador carga la versión nueva y no la que tenía guardada.
