@@ -1,0 +1,10 @@
+{
+  "imagen": "tarjeta.webp",
+  "nombre": {
+    "x": 982, "y": 280, "ancho": 560, "alto": 80,
+    "tamano": 61,
+    "color": "#0a0806",
+    "alineacion": "left",
+    "tapar": false
+  }
+}

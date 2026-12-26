@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tarjetas Manguitope</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffc708'/><rect x='6' y='10' width='20' height='13' rx='3' fill='%23351a0a'/></svg>">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <h1>Tarjetas Manguitope</h1>
+</header>
+
+<main>
+  <section class="panel" aria-label="Nombres">
+    <form id="formulario">
+      <label for="entrada">Nombre del cliente</label>
+      <div class="fila">
+        <textarea id="entrada" rows="1" placeholder="Pedro Sánchez" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-describedby="ayuda"></textarea>
+        <button type="submit" class="secundario">Agregar</button>
+      </div>
+      <p id="ayuda" class="nota">Pega una lista, un nombre por línea, para agregar varios a la vez.</p>
+    </form>
+
+    <button id="generar" class="primario" type="button" disabled>Generar y descargar</button>
+
+    <div class="cola">
+      <div class="cola-cabecera">
+        <h2>Cola</h2>
+        <span id="resumen" class="nota" role="status"></span>
+        <button id="limpiar" class="enlace" type="button" hidden>Quitar descargadas</button>
+      </div>
+      <div id="barra" class="barra" hidden><span></span></div>
+      <ol id="lista"></ol>
+      <p id="vacia" class="vacia">Los nombres que agregues aparecerán aquí y se descargarán uno tras otro.</p>
+    </div>
+  </section>
+
+  <section class="vista" aria-label="Vista previa y diseño">
+    <div id="lienzo" class="lienzo">
+      <canvas id="previa" width="1586" height="992" role="img" aria-label="Vista previa de la tarjeta"></canvas>
+      <div id="caja" class="caja" tabindex="0" role="group" aria-label="Zona del nombre. Usa las flechas para moverla y Mayús más flechas para cambiar su tamaño." hidden><i id="esquina"></i></div>
+    </div>
+
+    <div id="ajustes" class="ajustes" hidden>
+      <p class="nota">Arrastra el recuadro hasta donde va el nombre. Cambia su ancho y alto desde la esquina.</p>
+      <div class="controles">
+        <label>Tamaño <input id="a-tamano" type="range" min="1" max="20" step="0.1"></label>
+        <label>Color <input id="a-color" type="color"></label>
+        <label>Alineación
+          <select id="a-alineacion">
+            <option value="left">Izquierda</option>
+            <option value="center">Centro</option>
+            <option value="right">Derecha</option>
+          </select>
+        </label>
+        <label class="casilla"><input id="a-tapar" type="checkbox"> Tapar el texto que ya trae la imagen</label>
+      </div>
+      <div class="acciones">
+        <button id="a-listo" class="primario" type="button">Guardar diseño</button>
+        <button id="a-eliminar" class="enlace peligro" type="button">Eliminar diseño</button>
+      </div>
+    </div>
+
+    <div class="disenos">
+      <h2>Diseño</h2>
+      <div id="galeria" class="galeria"></div>
+      <input id="archivo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+  </section>
+</main>
+
+<div id="aviso" class="aviso" role="alert" hidden></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>
